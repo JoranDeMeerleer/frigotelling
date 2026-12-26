@@ -103,6 +103,7 @@ nav button{border-radius:999px}nav [aria-current=page]{box-shadow:none;border-ra
 .pad [data-pin=ok]{background:var(--yellow);color:#1d1011}.bezig .pad{opacity:.5}
 .extra{display:flex;justify-content:center;gap:8px;margin-top:18px}.extra button{background:none;color:#fff;font-size:15px;text-decoration:underline}
 claude-header{display:flex;align-items:center;justify-content:space-between}#vergrendel{background:#ffffff2e;min-height:44px}
+.save{margin-top:12px}.foot .save+p{margin-top:10px}
 </style>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
@@ -296,6 +297,7 @@ function resultHTML(n){
   '<div class="cards">'+rows.map(x=>{const c=crates(x.used,x.crate);return`<div class="row"><div class="top"><b>${esc(x.name)}</b><strong>${x.had||!x.miss.length?x.used:'–'}</strong></div><div class="bar"><i style="width:${x.had?Math.max(0,Math.min(100,x.used/x.had*100)):0}%"></i></div><div class="soft small">${x.had||!x.miss.length?`${x.had-x.added} voor${x.added?` + ${x.added} bijgevuld`:''} − ${x.left} na${c?` · ${c}`:''}`:''}${x.miss.length?`${x.had?' · ':''}Niet volledig geteld: ${esc(x.miss.join(', '))}`:''}</div></div>`}).join('')+'</div>';
 }
 const asText=n=>{const r=calc(n,resF),f=layoutOf(n).find(x=>x.id===resF);return[n.name+' ('+fmt(n.date)+')'+(f?' – '+f.name:''),...r.rows.map(x=>x.name+': '+(x.miss.length&&!x.had?'niet geteld':x.used)+(crates(x.used,x.crate)?' ('+crates(x.used,x.crate)+')':'')+(x.miss.length&&x.had?' (onvolledig)':'')),'Totaal: '+r.total].join('\n')};
+const saveBtn=n=>{const m=calc(n,'all').missing;return`<button class="go wide save" data-ask="close">${askId==='close'?`Er ${m===1?'ontbreekt nog 1 telling':`ontbreken nog ${m} tellingen`}. Toch opslaan?`:'Avond opslaan'}</button>`};
 const ask=(id,label,sure)=>`<button data-ask="${id}">${askId===id?sure:label}</button>`;
 
 function render(){
@@ -316,21 +318,21 @@ function renderCount(n){
   $('title').textContent=n.name;
   $('steps').innerHTML=STEPS.map(([k,l])=>`<button role="tab" data-step="${k}" aria-selected="${k===step}">${l}</button>`).join('');
   if(step==='result'){
-    main.innerHTML=resultHTML(n)+`<div class="acts"><button data-copy="${esc(n.id)}">Kopieer als tekst</button><button class="go" data-ask="close">${askId==='close'?'Zeker? Tik nog eens om af te sluiten':'Avond afsluiten'}</button></div>`;return}
+    main.innerHTML=resultHTML(n)+`<div class="foot">${saveBtn(n)}<p class="soft small">Je vindt de avond daarna terug bij Vorige avonden. Aanpassen kan dan nog altijd.</p><button data-copy="${esc(n.id)}">Kopieer als tekst</button></div>`;return}
   if(!fridges.some(f=>f.id===fid))fid=fridges[0].id;
   const f=fridges.find(x=>x.id===fid), next=fridges[fridges.indexOf(f)+1];
   main.innerHTML=`<div class="chips">${fridges.map(x=>`<button data-f="${esc(x.id)}" aria-pressed="${x.id===fid}">${esc(x.name)}</button>`).join('')}</div>`+
   `<p class="soft small">${{before:'Tel hoeveel flesjes er voor de avond in deze frigo staan.',added:'Vul je tijdens de avond bij? Geef hier in hoeveel flesjes erbij kwamen.',after:'Tel na de avond hoeveel flesjes er nog staan.'}[step]} Tik op een vlak voor eentje erbij, of tik op het getal om het in te typen.</p><div class="tiles ${step}">`+
   (inFridge(f).map(d=>`<div class="tile" data-d="${esc(d.id)}" style="--c:${color(d.name)}"><button class="tap" data-k="1" aria-label="${esc(d.name)}, tik voor eentje meer"><b>${esc(d.name)}</b><span class="ref"></span><span class="shelf"></span></button><div class="ctl"><button data-k="-1" aria-label="Eén ${esc(d.name)} minder">−</button><input id="c-${esc(d.id)}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="–" aria-label="Aantal ${esc(d.name)}"><button data-k="1" aria-label="Eén ${esc(d.name)} meer">+</button><button class="same" hidden></button></div></div>`).join('')||'<p>In deze frigo staat geen drank aangeduid. Pas dat aan bij Frigo\'s en drank.</p>')+
-  `</div><div class="foot"><button class="go wide" ${next?`data-next="${esc(next.id)}"`:`data-step="${step==='before'?'after':'result'}"`}>${next?'Volgende: '+esc(next.name):step==='before'?'Klaar, na de avond natellen':'Bekijk het verbruik'}</button></div>`;
+  `</div><div class="foot"><button class="go wide" ${next?`data-next="${esc(next.id)}"`:`data-step="${step==='before'?'after':'result'}"`}>${next?'Volgende: '+esc(next.name):step==='before'?'Klaar, na de avond natellen':'Bekijk het verbruik'}</button>${step==='after'?saveBtn(n):''}</div>`;
   paint();
 }
 function renderNights(){
   const o=openNight&&night(openNight);
   if(o){const n={...o,id:openNight};$('title').textContent=n.name;
-    main.innerHTML=`<p class="soft">${esc(fmt(n.date))}</p>`+resultHTML(n)+`<div class="acts"><button data-back>Terug</button><button data-copy="${esc(n.id)}">Kopieer als tekst</button>${current()?'':'<button data-reopen>Heropenen</button>'}${ask('del-night','Verwijderen','Zeker? Dit kan niet ongedaan')}</div>`;return}
+    main.innerHTML=`<p class="soft">${esc(fmt(n.date))}</p>`+resultHTML(n)+`<div class="acts"><button data-back>Terug</button><button data-copy="${esc(n.id)}">Kopieer als tekst</button>${current()?'':'<button data-reopen>Aanpassen</button>'}${ask('del-night','Verwijderen','Zeker? Dit kan niet ongedaan')}</div>`;return}
   const l=nights().filter(n=>n.status==='closed');$('title').textContent='Vorige avonden';
-  main.innerHTML=l.map(n=>`<button class="night" data-open="${esc(n.id)}"><span><b>${esc(n.name)}</b><small>${esc(fmt(n.date))}</small></span><strong>${calc(n).total}</strong></button>`).join('')||'<p>Nog geen afgesloten avonden. Zodra je een avond afsluit, vind je het verbruik hier terug.</p>';
+  main.innerHTML=l.map(n=>`<button class="night" data-open="${esc(n.id)}"><span><b>${esc(n.name)}</b><small>${esc(fmt(n.date))}</small></span><strong>${calc(n).total}</strong></button>`).join('')||'<p>Nog geen opgeslagen avonden. Tik na het natellen op Avond opslaan, dan vind je de avond hier terug.</p>';
 }
 function renderSetup(){
   $('title').textContent="Frigo's en drank";
@@ -365,9 +367,13 @@ document.addEventListener('click',async e=>{
   if(s.go)return go(s.go);
   if(!db)return;
   if(s.ask){
-    if(askId!==s.ask){askId=s.ask;redraw();return}
+    const cur=current(),sure=s.ask==='close'&&cur&&!calc(cur,'all').missing;
+    if(askId!==s.ask&&!sure){askId=s.ask;redraw();return}
     askId='';
-    if(s.ask==='close'){const n=current();if(n){patch(n.id,{status:'closed',closedAt:Date.now(),layout:layoutOf(n)},0);step='before';fid=null;openNight=n.id;view='avonden';location.hash='avonden';render();scrollTo(0,0)}}
+    if(s.ask==='close'){if(!cur)return;b.disabled=true;
+      try{await db.doc('nights/'+cur.id).update({status:'closed',closedAt:Date.now(),layout:layoutOf(cur)});
+        step='before';fid=null;resF='all';openNight=cur.id;view='avonden';location.hash='avonden';render();scrollTo(0,0);say('Avond opgeslagen.',4000)}
+      catch(x){fail(x);b.disabled=false}}
     else if(s.ask==='del-night'){const id=openNight;try{await db.doc('nights/'+id).delete();delete server[id];delete pend[id];keep();openNight=null;render()}catch(x){fail(x)}}
     else db.doc(s.ask).delete().catch(fail);
     return}
