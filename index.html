@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Frigotelling</title>
+<meta name="claude:search" content="Stocktelling voor de frigo's van een bar. Je telt per frigo hoeveel flesjes er van elke soort staan voor de avond, noteert wat er bijgevuld wordt en telt achteraf opnieuw; de app berekent wat er uit de frigo genomen is. Moderne app voor tablet en gsm met afgeronde, gekleurde tikvlakken per drank: elke tik telt een flesje bij, geschiedenis van vorige avonden. Ook: drankstock, inventaris, barteller.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1011);--ink:light-dark(#1d1011,#fff3f0);--soft:light-dark(#6c5557,#cbb0b0);--red:light-dark(#cf1f2b,#a81822);--redtext:light-dark(#b91520,#ff8d8d);--line:light-dark(#e6d9d9,#463032);--field:light-dark(#f8efee,#2b1b1d);--yellow:#ffd21f;--glass:light-dark(#8a4a1c,#c97b3a);--head:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;min-height:44px;border:0;border-radius:8px;padding:8px 14px;background:var(--field);font-weight:600}
+input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px;font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px #1d1011}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--yellow);color:#1d1011}
+.wide{width:100%}
+header{background:var(--red);color:#fff;--claude-background:transparent;--claude-color:#fff}
+header>*,main,nav>div{width:100%;max-width:760px;margin-inline:auto;padding-inline:16px}
+claude-header{display:block;padding-top:6px;font-weight:600}
+h1{font:700 38px/1.05 var(--head);margin:0;padding-block:8px 14px;overflow-wrap:anywhere}
+h2{font:700 26px/1.1 var(--head);margin:28px 0 10px}
+p{margin:0 0 14px;max-width:62ch}.soft{color:var(--soft)}
+#steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-bottom:0}
+#steps button{background:transparent;color:#fff;border-radius:8px 8px 0 0;padding:8px 2px}
+#steps [aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{flex:1 0 auto;padding-block:16px 28px}
+nav{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:6px}
+nav button{background:none;padding-inline:4px}nav [aria-current=page]{color:var(--redtext);box-shadow:inset 0 3px var(--red);border-radius:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px;margin:0 -4px 8px}
+.chips button{flex:none}.wrap{flex-wrap:wrap}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top b{font:700 23px/1.15 var(--head);overflow-wrap:anywhere}.top span{flex:none;color:var(--soft);font-size:15px}
+.shelf{height:44px;display:flex;align-items:flex-end;gap:3px;overflow:hidden;border-bottom:5px solid var(--red);margin:4px 0 10px}
+.shelf svg{flex:0 1 13px;height:38px;fill:var(--glass)}.shelf svg path+path{fill:var(--yellow)}
+.shelf em{font-style:normal;color:var(--soft);font-size:15px;align-self:center}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl button{min-width:48px;font-size:19px;padding-inline:8px}.ctl input{width:76px;text-align:center;font:700 26px/1 var(--head);padding:4px}
+.ctl .same{font-size:15px;margin-left:auto}
+.foot{padding-top:18px}
+.big{font:700 84px/.95 var(--head);display:block}
+.sum{display:flex;align-items:flex-end;gap:14px;margin:4px 0 14px}.sum span:last-child{padding-bottom:9px;font-size:18px}
+.bar{height:14px;background:var(--field);border-radius:3px;overflow:hidden;margin:6px 0 5px}.bar i{display:block;height:100%;background:var(--red)}
+.top strong{font:700 28px/1 var(--head)}
+.warn{background:var(--yellow);color:#1d1011;padding:10px 12px;border-radius:8px;margin-bottom:12px}
+.small{font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+label{display:block;font-weight:600;margin-bottom:12px}label input{margin-top:4px;font-weight:400}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;min-height:22px;height:22px;margin:0;accent-color:var(--red)}
+.add{display:flex;gap:8px;margin:10px 0}.add button{flex:none}
+.item{display:flex;gap:8px;align-items:center;padding:6px 0}.item>button{flex:none}.item .crate{width:64px;flex:none;text-align:center}
+.night{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;text-align:left}
+.night b{font:700 23px/1.15 var(--head);display:block}.night small{font-size:15px;color:var(--soft);font-weight:400}.night strong{font:700 30px/1 var(--head);flex:none;margin-left:12px}
+#msg:empty{display:none}#msg{position:sticky;top:0;z-index:2;background:var(--yellow);color:#1d1011;padding:10px 16px;font-weight:600;text-align:center}
+[hidden]{display:none!important}
+
+/* Moderne laag: ronde vlakken, breed op tablet */
+:root{--field:light-dark(#f4f1f1,#2c2022)}
+button{border-radius:999px;padding-inline:18px}input{border-radius:16px}
+header{border-radius:0 0 28px 28px;padding-bottom:14px}
+header>*,main,nav>div{max-width:1180px;padding-inline:clamp(16px,3vw,32px)}
+h1{padding-block:6px 12px}
+#steps{gap:0}#steps button{border-radius:999px;padding:8px 4px}
+#steps::before{content:none}
+#steps [aria-selected=true]{background:#fff;color:#1d1011}
+nav{border:0;box-shadow:0 -6px 24px #0000001a}
+nav button{border-radius:999px}nav [aria-current=page]{box-shadow:none;border-radius:999px;background:var(--field)}
+.warn{border-radius:18px;padding:12px 16px}.bar,.bar i{border-radius:999px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr));gap:12px}
+.tile{--c:#8a4a1c;background:color-mix(in oklab,var(--c) 17%,var(--bg));border-radius:28px;padding:8px;display:flex;flex-direction:column;transition:background .15s}
+.tile.on{background:color-mix(in oklab,var(--c) 34%,var(--bg))}
+.tap{flex:1;background:none;border-radius:22px;padding:10px 10px 6px;text-align:left;display:flex;flex-direction:column;min-height:150px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.tap:active{background:color-mix(in oklab,var(--c) 30%,transparent)}
+.tap b{font:700 25px/1.05 var(--head);overflow-wrap:anywhere}
+.tap .ref{font-size:14px;font-weight:500;min-height:42px}
+.tap .shelf{border:0;height:auto;flex:1;margin:8px 0 0;align-content:flex-end;flex-wrap:wrap;gap:2px 3px;max-height:92px;min-height:70px}
+.tap .shelf svg{flex:none;width:11px;height:32px;fill:var(--c)}.tap .shelf svg path+path{fill:#fff}
+.tap .shelf em{align-self:flex-end;color:var(--ink);font-weight:500}
+.tile .ctl{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:4px}
+.tile .ctl button{width:48px;height:48px;min-width:0;padding:0;font-size:26px;line-height:1;background:var(--bg)}
+.tile .ctl input{width:100%;height:48px;border:0;background:transparent;font-size:36px;padding:0}
+.tile .ctl input:focus{background:var(--bg)}
+.tile .ctl .same{grid-column:1/-1;width:100%;height:44px;font-size:15px;margin:0}
+.tiles.after .same[hidden]{display:block!important;visibility:hidden}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.cards .row{background:var(--field);border:0;border-radius:24px;padding:16px 18px}.cards .bar{background:var(--bg)}
+.night{background:var(--field);border:0;border-radius:24px;padding:14px 20px;margin-bottom:10px}
+.foot .wide,#start .wide{min-height:54px}#start{max-width:560px}.add,.item{max-width:680px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:16px}.tap{min-height:180px}.tap b{font-size:30px}.tap .shelf{max-height:112px}.tap .shelf svg{width:13px;height:38px}.tile .ctl{grid-template-columns:56px minmax(0,1fr) 56px}.tile .ctl button{width:56px;height:56px}.tile .ctl input{height:56px;font-size:44px}h1{font-size:46px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+#slot{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--red);color:#fff;display:grid;place-items:center;padding:20px}
+#slot>div{width:min(100%,340px);text-align:center}#slot h1{padding:0 0 8px}#slot p{min-height:70px;margin:0 auto}
+#slot output{display:block;height:36px;font-size:22px;letter-spacing:7px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);justify-content:center;gap:14px}
+.pad button{width:76px;height:76px;padding:0;font:700 32px/1 var(--head);background:#ffffff2e;color:#fff}.pad button:active{background:#ffffff66}
+.pad [data-pin=ok]{background:var(--yellow);color:#1d1011}.bezig .pad{opacity:.5}
+.extra{display:flex;justify-content:center;gap:8px;margin-top:18px}.extra button{background:none;color:#fff;font-size:15px;text-decoration:underline}
+claude-header{display:flex;align-items:center;justify-content:space-between}#vergrendel{background:#ffffff2e;min-height:44px}
+</style>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frigotelling">
+<meta name="theme-color" content="#cf1f2b">
+<script>
+/* Opslag op dit toestel, versleuteld met de pincode (PBKDF2 + AES-GCM).
+   De code zelf wordt nergens bewaard. Code kwijt = gegevens kwijt. */
+{
+const KEY='frigotelling-kluis',TRY='frigotelling-pogingen',ITER=600000,MIN=6,MAX=12,AWAY=5*60000;
+let S={},subs=[],key=null,salt=null,iter=ITER,chain=Promise.resolve(),opened;
+const unlocked=new Promise(r=>opened=r);
+const b64=u=>{let s='';new Uint8Array(u).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
+const raw=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const derive=async(pin,sa,it)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sa,iterations:it},await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const box=()=>{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null};
+const open=async(b,k)=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw(b.iv)},k,raw(b.data))));
+const write=async(o,k,sa,it)=>{const iv=crypto.getRandomValues(new Uint8Array(12));const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o)));localStorage.setItem(KEY,JSON.stringify({v:1,iter:it,salt:b64(sa),iv:b64(iv),data:b64(data)}))};
+const merge=(a,b)=>{const o={...a};for(const k in b){const v=b[k];o[k]=v&&typeof v==='object'&&!Array.isArray(v)?merge(o[k]&&typeof o[k]==='object'?o[k]:{},v):v}return o};
+const fire=()=>subs.forEach(([c,f])=>f({empty:false,metadata:{fromCache:false},docs:Object.keys(S).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>S[k]}))}));
+/* Een schrijfactie tegelijk, telkens op de nieuwste gegevens. */
+const save=change=>{const p=chain.then(async()=>{const n=change(S);await write(n,key,salt,iter);S=n;fire()});chain=p.catch(()=>{});return p};
+const db={doc:p=>({
+  set:d=>save(s=>({...s,[p]:d})),
+  update:d=>save(s=>{if(!s[p])throw{code:'invalid_argument'};return{...s,[p]:merge(s[p],d)}}),
+  delete:()=>save(s=>{const n={...s};delete n[p];return n})}),
+ collection:c=>({onSnapshot:f=>{subs.push([c,f]);setTimeout(fire,0)}})};
+addEventListener('storage',e=>{if(e.key!==KEY||!key)return;chain=chain.then(async()=>{try{S=await open(box(),key);fire()}catch{location.reload()}})});
+window.claude={use:async n=>{if(n!=='db')return null;return await unlocked?db:null}};
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* Vanzelf op slot na 5 minuten weg, of met de knop. */
+const relock=()=>{chain.then(()=>location.reload())};
+let left=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)left=Date.now();else if(key&&left&&Date.now()-left>AWAY)relock()});
+
+const tries=()=>{try{return JSON.parse(localStorage.getItem(TRY))||{n:0,until:0}}catch{return{n:0,until:0}}};
+const easy=p=>/^(\d)\1+$/.test(p)||'01234567890123'.includes(p)||'98765432109876'.includes(p)||/^(\d\d|\d\d\d)\1+$/.test(p);
+
+addEventListener('DOMContentLoaded',()=>{
+  const el=document.createElement('section');el.id='slot';el.setAttribute('aria-label','Pincode');
+  el.innerHTML='<div><h1></h1><p role="status"></p><output aria-label="Ingevoerde cijfers"></output><div class="pad">'+[1,2,3,4,5,6,7,8,9,'wis',0,'ok'].map(k=>`<button data-pin="${k}"${k==='wis'?' aria-label="Laatste cijfer wissen"':''}>${k==='wis'?'⌫':k==='ok'?'OK':k}</button>`).join('')+'</div><div class="extra"><button data-pin="wijzig">Code wijzigen</button><button data-pin="vergeten">Code vergeten</button></div></div>';
+  document.body.append(el);
+  const app=[...document.body.children].filter(x=>x!==el&&x.tagName!=='SCRIPT');app.forEach(x=>x.inert=true);
+  const [h,p,out]=['h1','p','output'].map(s=>el.querySelector(s));
+  let mode,pin='',first='',changing=false,busy=false,wipe=false,tick;
+  const draw=()=>{out.textContent='●'.repeat(pin.length)};
+  const show=(m,title,text)=>{mode=m;pin='';h.textContent=title;p.textContent=text;draw();el.querySelector('.extra').hidden=m!=='open'};
+  const askNew=()=>show('new',changing?'Kies een nieuwe code':'Kies een pincode',`Minstens ${MIN} cijfers; langer is veiliger. Onthoud ze goed: zonder de code zijn je tellingen niet meer te openen.`);
+  const askOpen=t=>{show('open',changing?'Geef je huidige code':'Geef je pincode',t||'');wait()};
+  const wait=()=>{clearInterval(tick);const f=()=>{const s=Math.ceil((tries().until-Date.now())/1000);if(s>0)p.textContent=`Te veel foute codes. Probeer opnieuw over ${s>90?Math.ceil(s/60)+' minuten':s+' seconden'}.`;else{clearInterval(tick);if(p.textContent.startsWith('Te veel'))p.textContent=''}return s>0};if(f())tick=setInterval(f,1000)};
+  const done=()=>{localStorage.removeItem(TRY);el.remove();removeEventListener('keydown',keys);app.forEach(x=>x.inert=false);opened(true)};
+  async function ok(){
+    if(mode==='new'){
+      if(pin.length<MIN){p.textContent=`Kies minstens ${MIN} cijfers.`;return}
+      if(easy(pin)){show('new',h.textContent,'Die code is te makkelijk te raden. Kies een andere.');return}
+      first=pin;show('again','Herhaal de code','Geef dezelfde code nog eens in.');return}
+    if(mode==='again'){
+      if(pin!==first){first='';askNew();p.textContent='De codes waren niet gelijk. Begin opnieuw.';return}
+      const sa=crypto.getRandomValues(new Uint8Array(16)),k=await derive(pin,sa,ITER);
+      await write(S,k,sa,ITER);key=k;salt=sa;iter=ITER;first=pin='';return done()}
+    if(tries().until>Date.now())return wait();
+    if(!pin)return;
+    const b=box(),sa=raw(b.salt),k=await derive(pin,sa,b.iter);
+    try{S=await open(b,k)}catch{
+      const t=tries();t.n++;if(t.n>=5)t.until=Date.now()+Math.min(3600000,30000*2**(t.n-5));
+      localStorage.setItem(TRY,JSON.stringify(t));askOpen('Foute code.');return}
+    localStorage.removeItem(TRY);
+    if(changing)return askNew();
+    key=k;salt=sa;iter=b.iter;pin='';done()}
+  async function press(k){
+    if(busy)return;
+    if(k!=='vergeten')wipe=false;
+    if(k==='ok'){busy=true;el.classList.add('bezig');try{await ok()}catch(e){p.textContent='Dit lukt niet op dit toestel. Zet privénavigatie uit en open de app opnieuw.'}busy=false;el.classList.remove('bezig')}
+    else if(k==='wis'){pin=pin.slice(0,-1);draw()}
+    else if(k==='wijzig'){changing=!changing;askOpen();el.querySelector('[data-pin=wijzig]').textContent=changing?'Annuleren':'Code wijzigen'}
+    else if(k==='vergeten'){
+      if(!wipe){wipe=true;p.textContent='De code kan niet teruggevonden worden. Tik nog eens op Code vergeten om alle tellingen te wissen en opnieuw te beginnen.'}
+      else{localStorage.removeItem(KEY);localStorage.removeItem(TRY);location.reload()}}
+    else if(pin.length<MAX){pin+=k;draw()}}
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(b)press(b.dataset.pin)});
+  const keys=e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('wis');else if(e.key==='Enter'&&!el.contains(document.activeElement))press('ok')};
+  addEventListener('keydown',keys);
+  document.getElementById('vergrendel').onclick=relock;
+  let has;try{if(!crypto.subtle)throw 0;localStorage.setItem('frigotelling-test','1');localStorage.removeItem('frigotelling-test');has=box()}
+  catch{show('fout','Openen lukt niet','Dit toestel kan je gegevens niet veilig bewaren. Zet privénavigatie uit en open de app via een https-link.');el.querySelector('.pad').hidden=true;return}
+  has?askOpen():askNew();
+});
+}
+</script>
+</head>
+<body>
+<div id="msg" role="status"></div>
+<header>
+  <claude-header>Frigotelling <button id="vergrendel">Vergrendel</button></claude-header>
+  <h1 id="title">Laden…</h1>
+  <div id="steps" role="tablist" hidden></div>
+</header>
+<main id="main"><p class="soft">Je tellingen worden opgehaald.</p></main>
+<nav aria-label="Hoofdmenu"><div>
+  <button data-go="tellen">Tellen</button><button data-go="avonden">Vorige avonden</button><button data-go="frigos">Frigo's en drank</button>
+</div></nav>
+<script>
+{
+const $=id=>document.getElementById(id), main=$('main');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const STEPS=[['before','Voor'],['added','Bijgevuld'],['after','Na'],['result','Verbruik']];
+const SUGGEST=['Cola','Cola Zero','Fanta','Sprite','Ice-Tea','Plat water','Bruiswater','Jupiler','Stella','Duvel','Kriek','Red Bull'];
+const VIEWS=['tellen','avonden','frigos'];
+let db=null, drinks=[], fridges=[], server={}, loaded={}, dead=false;
+let view='tellen', step='before', fid=null, resF='all', openNight=null, askId='', stale=false;
+let pend={}, fly={}, timer=0, busy=false;
+
+
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const merge=(a,b)=>{const o={...a};for(const k in b)o[k]=isObj(b[k])?merge(isObj(o[k])?o[k]:{},b[k]):b[k];return o};
+const night=id=>server[id]&&merge(merge(server[id],fly[id]||{}),pend[id]||{});
+const nights=()=>Object.keys(server).map(id=>({...night(id),id})).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0));
+const current=()=>nights().find(n=>n.status!=='closed');
+const val=(n,s,f,d)=>n?.[s]?.[f]?.[d]??null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=s=>{const p=String(s||'').split('-').map(Number);return p.length===3?new Date(p[0],p[1]-1,p[2]).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):''};
+const say=(t,ms)=>{$('msg').textContent=t;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('msg').textContent='',ms)};
+const fail=e=>say(e?.code==='invalid_argument'?'Niet opgeslagen: je hebt geen rechten om hier iets te wijzigen.':'Opslaan lukt niet. Controleer je verbinding en probeer opnieuw.',8000);
+const byOrder=(a,b)=>(a.order||0)-(b.order||0);
+const inFridge=f=>drinks.filter(d=>!f.skip?.[d.id]);
+const layoutOf=n=>n.status==='closed'&&n.layout?n.layout:fridges.map(f=>({id:f.id,name:f.name,drinks:inFridge(f).map(d=>({id:d.id,name:d.name,crate:d.crate||24}))}));
+
+/* Tellingen meteen versleuteld bewaren, een voor een. */
+const keep=()=>{};
+const patch=(id,p,ms=0)=>{pend[id]=merge(pend[id]||{},p);keep();clearTimeout(timer);timer=setTimeout(flush,ms)};
+async function flush(){
+  if(busy||!db)return; const id=Object.keys(pend).find(k=>server[k]); if(!id)return;
+  busy=true; fly={[id]:pend[id]}; delete pend[id]; let wait=0;
+  try{await db.doc('nights/'+id).update(fly[id]);server[id]=merge(server[id],fly[id]);fly={};if($('msg').dataset.net){say('');delete $('msg').dataset.net}}
+  catch(e){const p=fly[id];fly={};
+    if(e?.code==='invalid_argument'){fail(e);refresh()}
+    else{pend[id]=merge(p,pend[id]||{});wait=5000;$('msg').dataset.net=1;say('Geen verbinding. Je telling staat veilig op deze gsm en wordt zo opnieuw verstuurd.')}}
+  busy=false;keep(); if(Object.keys(pend).length){clearTimeout(timer);timer=setTimeout(flush,wait)}
+}
+
+/* Berekening: voor + bijgevuld - na */
+function calc(n,only){
+  const m=new Map(); let missing=0;
+  for(const f of layoutOf(n)){ if(only&&only!=='all'&&f.id!==only)continue;
+    for(const d of f.drinks){
+      const b=val(n,'before',f.id,d.id),a=val(n,'after',f.id,d.id),x=val(n,'added',f.id,d.id)||0;
+      const r=m.get(d.id)||{id:d.id,name:d.name,crate:d.crate||24,had:0,left:0,used:0,added:0,miss:[],neg:[]};
+      if(b===null||a===null){r.miss.push(f.name);missing++}
+      else{r.had+=b+x;r.added+=x;r.left+=a;r.used+=b+x-a;if(b+x-a<0)r.neg.push(f.name)}
+      m.set(d.id,r)}}
+  const rows=[...m.values()];
+  return{rows,missing,total:rows.reduce((s,r)=>s+r.used,0)};
+}
+const crates=(n,c)=>{if(n<c||c<2)return'';const k=Math.floor(n/c),r=n%c;return k+(k===1?' bak':' bakken')+(r?' + '+r:'')};
+
+const BOTTLE='<svg viewBox="0 0 13 38" aria-hidden="true"><path d="M4.5 3h4v9c0 3 3.5 4 3.5 8v16q0 2-2 2H3q-2 0-2-2V20c0-4 3.5-5 3.5-8z"/><path d="M4 0h5v3H4zM1 23h11v8H1z"/></svg>';
+const COLORS=[[/cola|coke|pepsi/,'#d3212c'],[/fanta|orange|sinaas/,'#f07c00'],[/sprite|7.?up|limoen/,'#1f9d4d'],[/ice.?tea|thee/,'#d9a400'],[/bruis/,'#1c7fd6'],[/water|spa|chaudfontaine/,'#38a7dd'],[/jupiler/,'#c8102e'],[/stella/,'#b8862b'],[/duvel/,'#8b5a2b'],[/kriek|rood/,'#a3195b'],[/red.?bull|energy|monster/,'#3556b8']];
+const PAL=['#7a4fc0','#0f9488','#c2477f','#a8621b','#4668c5','#6f8f1d'];
+const color=n=>{const l=n.toLowerCase();if(/zero|light/.test(l))return'#6b6468';return COLORS.find(c=>c[0].test(l))?.[1]||PAL[[...l].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length]};
+const shelf=v=>v===null?'<em>Tik om te tellen</em>':v?BOTTLE.repeat(Math.min(v,60)):'<em>Leeg</em>';
+
+function paintRow(el,n){
+  const d=el.dataset.d,i=el.querySelector('input'),v=val(n,step,fid,d);
+  if(i!==document.activeElement)i.value=v??'';
+  el.classList.toggle('on',v!==null);
+  const show=step==='added'?(v||0):v, sh=el.querySelector('.shelf');
+  if(sh.dataset.v!==String(show)){sh.dataset.v=show;sh.innerHTML=step==='added'&&!show?'<em>Tik om bij te vullen</em>':shelf(show)}
+  el.querySelector('[data-k="-1"]').disabled=v===0||(step==='added'&&!v);
+  const had=(val(n,'before',fid,d)??0)+(val(n,'added',fid,d)||0), known=val(n,'before',fid,d)!==null;
+  el.querySelector('.ref').textContent=step==='after'?(known?'Er stonden er '+had+(v===null?'':v>had?', nu meer?':', '+(had-v)+' weg'):'Voor niet geteld'):step==='added'&&known?'Begin: '+val(n,'before',fid,d):'';
+  const s=el.querySelector('.same');s.hidden=!(step==='after'&&v===null&&known);s.textContent='Nog alle '+had;s.dataset.v=had;
+}
+function paint(){
+  const n=current(); if(view!=='tellen'||!n||step==='result')return;
+  main.querySelectorAll('.tile[data-d]').forEach(e=>paintRow(e,n));
+  main.querySelectorAll('[data-f]').forEach(b=>{const f=fridges.find(x=>x.id===b.dataset.f);if(!f)return;const ds=inFridge(f),c=ds.filter(d=>val(n,step,f.id,d.id)!==null).length;b.textContent=f.name+(step==='added'?'':' '+c+'/'+ds.length)});
+}
+
+function resultHTML(n){
+  const r=calc(n,resF), L=layoutOf(n), rows=r.rows.slice().sort((a,b)=>b.used-a.used);
+  const neg=r.rows.filter(x=>x.neg.length);
+  return (L.length>1?`<div class="chips"><button data-rf="all" aria-pressed="${resF==='all'}">Alle frigo's</button>${L.map(f=>`<button data-rf="${esc(f.id)}" aria-pressed="${resF===f.id}">${esc(f.name)}</button>`).join('')}</div>`:'')+
+  `<div class="sum"><span class="big">${r.total}</span><span>flesjes uit de frigo genomen</span></div>`+
+  (neg.length?`<div class="warn">Bij ${esc(neg.map(x=>x.name).join(', '))} staan er achteraf meer flesjes dan ervoor. Ben je vergeten iets bij te vullen in te geven?</div>`:'')+
+  (r.missing?`<div class="warn">${r.missing} ${r.missing===1?'telling ontbreekt':'tellingen ontbreken'} nog. Die ${r.missing===1?'zit':'zitten'} niet in het totaal.</div>`:'')+
+  '<div class="cards">'+rows.map(x=>{const c=crates(x.used,x.crate);return`<div class="row"><div class="top"><b>${esc(x.name)}</b><strong>${x.had||!x.miss.length?x.used:'–'}</strong></div><div class="bar"><i style="width:${x.had?Math.max(0,Math.min(100,x.used/x.had*100)):0}%"></i></div><div class="soft small">${x.had||!x.miss.length?`${x.had-x.added} voor${x.added?` + ${x.added} bijgevuld`:''} − ${x.left} na${c?` · ${c}`:''}`:''}${x.miss.length?`${x.had?' · ':''}Niet volledig geteld: ${esc(x.miss.join(', '))}`:''}</div></div>`}).join('')+'</div>';
+}
+const asText=n=>{const r=calc(n,resF),f=layoutOf(n).find(x=>x.id===resF);return[n.name+' ('+fmt(n.date)+')'+(f?' – '+f.name:''),...r.rows.map(x=>x.name+': '+(x.miss.length&&!x.had?'niet geteld':x.used)+(crates(x.used,x.crate)?' ('+crates(x.used,x.crate)+')':'')+(x.miss.length&&x.had?' (onvolledig)':'')),'Totaal: '+r.total].join('\n')};
+const ask=(id,label,sure)=>`<button data-ask="${id}">${askId===id?sure:label}</button>`;
+
+function render(){
+  stale=false;sig=sigNow();
+  document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(dead||!(loaded.drinks&&loaded.fridges&&loaded.nights))return;
+  const n=current(); $('steps').hidden=!(view==='tellen'&&n&&fridges.length&&drinks.length);
+  if(view==='tellen')renderCount(n); else if(view==='avonden')renderNights(); else renderSetup();
+}
+function renderCount(n){
+  if(!fridges.length||!drinks.length){
+    $('title').textContent='Zet je frigo klaar';
+    main.innerHTML=`<p>${!fridges.length&&!drinks.length?"Geef een keer in welke frigo's je hebt en welke drank erin staat.":!fridges.length?'Je hebt nog geen frigo toegevoegd.':'Je hebt nog geen drank toegevoegd.'} Daarna kan je elke avond meteen tellen.</p><div class="shelf">${BOTTLE.repeat(24)}</div><button class="go wide" data-go="frigos">Frigo's en drank ingeven</button>`;return}
+  if(!n){
+    const last=nights()[0];
+    $('title').textContent='Nieuwe avond';
+    main.innerHTML=`<form id="start"><label>Naam van de avond<input id="nname" maxlength="60" placeholder="Bijvoorbeeld: Zaterdagavond" autocomplete="off"></label><label>Datum<input id="ndate" type="date" value="${today()}" required></label>${last?`<label class="check"><input id="ncopy" type="checkbox">Begin met de natelling van ${esc(last.name)}</label>`:''}<button class="go wide">Start met tellen</button></form><div class="shelf" style="margin-top:32px">${BOTTLE.repeat(30)}</div>`;return}
+  $('title').textContent=n.name;
+  $('steps').innerHTML=STEPS.map(([k,l])=>`<button role="tab" data-step="${k}" aria-selected="${k===step}">${l}</button>`).join('');
+  if(step==='result'){
+    main.innerHTML=resultHTML(n)+`<div class="acts"><button data-copy="${esc(n.id)}">Kopieer als tekst</button><button class="go" data-ask="close">${askId==='close'?'Zeker? Tik nog eens om af te sluiten':'Avond afsluiten'}</button></div>`;return}
+  if(!fridges.some(f=>f.id===fid))fid=fridges[0].id;
+  const f=fridges.find(x=>x.id===fid), next=fridges[fridges.indexOf(f)+1];
+  main.innerHTML=`<div class="chips">${fridges.map(x=>`<button data-f="${esc(x.id)}" aria-pressed="${x.id===fid}">${esc(x.name)}</button>`).join('')}</div>`+
+  `<p class="soft small">${{before:'Tel hoeveel flesjes er voor de avond in deze frigo staan.',added:'Vul je tijdens de avond bij? Geef hier in hoeveel flesjes erbij kwamen.',after:'Tel na de avond hoeveel flesjes er nog staan.'}[step]} Tik op een vlak voor eentje erbij, of tik op het getal om het in te typen.</p><div class="tiles ${step}">`+
+  (inFridge(f).map(d=>`<div class="tile" data-d="${esc(d.id)}" style="--c:${color(d.name)}"><button class="tap" data-k="1" aria-label="${esc(d.name)}, tik voor eentje meer"><b>${esc(d.name)}</b><span class="ref"></span><span class="shelf"></span></button><div class="ctl"><button data-k="-1" aria-label="Eén ${esc(d.name)} minder">−</button><input id="c-${esc(d.id)}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="–" aria-label="Aantal ${esc(d.name)}"><button data-k="1" aria-label="Eén ${esc(d.name)} meer">+</button><button class="same" hidden></button></div></div>`).join('')||'<p>In deze frigo staat geen drank aangeduid. Pas dat aan bij Frigo\'s en drank.</p>')+
+  `</div><div class="foot"><button class="go wide" ${next?`data-next="${esc(next.id)}"`:`data-step="${step==='before'?'after':'result'}"`}>${next?'Volgende: '+esc(next.name):step==='before'?'Klaar, na de avond natellen':'Bekijk het verbruik'}</button></div>`;
+  paint();
+}
+function renderNights(){
+  const o=openNight&&night(openNight);
+  if(o){const n={...o,id:openNight};$('title').textContent=n.name;
+    main.innerHTML=`<p class="soft">${esc(fmt(n.date))}</p>`+resultHTML(n)+`<div class="acts"><button data-back>Terug</button><button data-copy="${esc(n.id)}">Kopieer als tekst</button>${current()?'':'<button data-reopen>Heropenen</button>'}${ask('del-night','Verwijderen','Zeker? Dit kan niet ongedaan')}</div>`;return}
+  const l=nights().filter(n=>n.status==='closed');$('title').textContent='Vorige avonden';
+  main.innerHTML=l.map(n=>`<button class="night" data-open="${esc(n.id)}"><span><b>${esc(n.name)}</b><small>${esc(fmt(n.date))}</small></span><strong>${calc(n).total}</strong></button>`).join('')||'<p>Nog geen afgesloten avonden. Zodra je een avond afsluit, vind je het verbruik hier terug.</p>';
+}
+function renderSetup(){
+  $('title').textContent="Frigo's en drank";
+  const left=SUGGEST.filter(s=>!drinks.some(d=>d.name.toLowerCase()===s.toLowerCase()));
+  main.innerHTML=`<h2 style="margin-top:0">Frigo's</h2>`+fridges.map(f=>`<div class="item"><input id="f-${esc(f.id)}" data-ren="fridges/${esc(f.id)}" value="${esc(f.name)}" maxlength="40" aria-label="Naam van frigo">${ask('fridges/'+esc(f.id),'Wis','Zeker?')}</div>`).join('')+
+  `<form class="add" data-add="fridges"><input id="newf" maxlength="40" placeholder="Bijvoorbeeld: Frigo links" aria-label="Nieuwe frigo" autocomplete="off"><button class="go">Voeg toe</button></form>`+
+  `<h2>Drank</h2>${drinks.length?'<p class="soft small">Het getal is het aantal flesjes per bak.</p>':''}`+
+  drinks.map((d,i)=>`<div class="item"><input id="d-${esc(d.id)}" data-ren="drinks/${esc(d.id)}" value="${esc(d.name)}" maxlength="40" aria-label="Naam van drank"><input class="crate" id="k-${esc(d.id)}" data-crate="${esc(d.id)}" value="${esc(d.crate||24)}" inputmode="numeric" maxlength="3" aria-label="Flesjes per bak"><button data-up="${i}" ${i?'':'disabled'} aria-label="${esc(d.name)} omhoog">↑</button>${ask('drinks/'+esc(d.id),'Wis','Zeker?')}</div>`).join('')+
+  `<form class="add" data-add="drinks"><input id="newd" maxlength="40" placeholder="Andere drank" aria-label="Nieuwe drank" autocomplete="off"><button class="go">Voeg toe</button></form>`+
+  (left.length?`<p class="soft small">Of tik om snel toe te voegen:</p><div class="chips wrap">${left.map(s=>`<button data-sug="${s}">+ ${s}</button>`).join('')}</div>`:'')+
+  (fridges.length&&drinks.length?`<h2>Wat staat in welke frigo?</h2><p class="soft small">Donker betekent dat de drank in die frigo staat. Tik om te wisselen.</p>`+fridges.map(f=>`<p style="margin:14px 0 2px"><b>${esc(f.name)}</b></p><div class="chips wrap">${drinks.map(d=>`<button data-tog="${esc(f.id)}|${esc(d.id)}" aria-pressed="${!f.skip?.[d.id]}">${esc(d.name)}</button>`).join('')}</div>`).join(''):'');
+}
+/* Nooit hertekenen terwijl iemand in een veld typt. */
+let sig='';const sigNow=()=>{const n=current();return JSON.stringify([drinks,fridges,view,step,n?.id,n?.name])};
+function refresh(){const a=document.activeElement;if(main.contains(a)&&a.tagName==='INPUT'&&a.type!=='checkbox'&&!/^new[fd]$/.test(a.id)){stale=true;paint()}else if(view==='tellen'&&step!=='result'&&sigNow()===sig)paint();else redraw()}
+function redraw(){const v=[...main.querySelectorAll('#nname,#ndate,#newf,#newd')].map(e=>[e.id,e.value]),c=$('ncopy')?.checked,a=document.activeElement?.id;render();v.forEach(([i,x])=>{if($(i))$(i).value=x});if(c&&$('ncopy'))$('ncopy').checked=true;if(/^new[fd]$/.test(a)&&document.activeElement!==$(a))$(a)?.focus({preventScroll:true})}
+main.addEventListener('focusout',()=>setTimeout(()=>{if(stale)refresh()},250));
+
+function setCount(d,v){const n=current();if(!n)return;patch(n.id,{[step]:{[fid]:{[d]:v}}});paint()}
+function go(v){view=v;openNight=null;askId='';if(location.hash.slice(1)!==v)location.hash=v;render();scrollTo(0,0)}
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)go(v)});
+
+const addItem=async(col,name)=>{name=name.trim();if(!name)return;const list=col==='drinks'?drinks:fridges;
+  if(list.some(x=>x.name.toLowerCase()===name.toLowerCase())){say(name+' staat er al in.',3000);return}
+  const o={name,order:Math.max(0,...list.map(x=>x.order||0))+1};if(col==='drinks')o.crate=24;
+  try{await db.doc(col+'/'+uid()).set(o)}catch(e){fail(e)}};
+const write=(path,p)=>db.doc(path).update(p).catch(fail);
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const s=b.dataset,act=document.activeElement;
+  if(act?.tagName==='INPUT'&&act!==b&&!b.closest('form'))act.blur();
+  if(s.go)return go(s.go);
+  if(!db)return;
+  if(s.ask){
+    if(askId!==s.ask){askId=s.ask;redraw();return}
+    askId='';
+    if(s.ask==='close'){const n=current();if(n){patch(n.id,{status:'closed',closedAt:Date.now(),layout:layoutOf(n)},0);step='before';fid=null;openNight=n.id;view='avonden';location.hash='avonden';render();scrollTo(0,0)}}
+    else if(s.ask==='del-night'){const id=openNight;try{await db.doc('nights/'+id).delete();delete server[id];delete pend[id];keep();openNight=null;render()}catch(x){fail(x)}}
+    else db.doc(s.ask).delete().catch(fail);
+    return}
+  if(s.step){step=s.step;askId='';render();scrollTo(0,0)}
+  else if(s.f||s.next){fid=s.f||s.next;render();if(s.next)scrollTo(0,0)}
+  else if(s.rf){resF=s.rf;render()}
+  else if(s.k){const d=b.closest('.tile').dataset.d,v=val(current(),step,fid,d)||0;setCount(d,Math.min(9999,Math.max(0,v+Number(s.k))))}
+  else if(b.classList.contains('same'))setCount(b.closest('.tile').dataset.d,Number(s.v));
+  else if(s.open){openNight=s.open;resF='all';render();scrollTo(0,0)}
+  else if('back' in s){openNight=null;resF='all';render()}
+  else if('reopen' in s){patch(openNight,{status:'open'},0);openNight=null;step='after';go('tellen')}
+  else if(s.copy){const n=night(s.copy);try{await navigator.clipboard.writeText(asText(n));say('Gekopieerd.',2500)}catch{say('Kopiëren lukt niet op dit toestel.',4000)}}
+  else if(s.sug)addItem('drinks',s.sug);
+  else if(s.tog){const[f,d]=s.tog.split('|'),F=fridges.find(x=>x.id===f);write('fridges/'+f,{skip:{[d]:!F.skip?.[d]}})}
+  else if(s.up){const i=Number(s.up),a=drinks[i],c=drinks[i-1];write('drinks/'+a.id,{order:c.order});write('drinks/'+c.id,{order:a.order})}
+});
+main.addEventListener('input',e=>{const r=e.target.closest('.tile[data-d]');if(!r)return;const t=e.target.value.replace(/\D/g,'');if(t!==e.target.value)e.target.value=t;setCount(r.dataset.d,t===''?null:Number(t))});
+main.addEventListener('focusin',e=>{if(e.target.closest('.ctl')&&e.target.tagName==='INPUT')e.target.select()});
+main.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.ctl')&&e.target.tagName==='INPUT'){const a=[...main.querySelectorAll('.ctl input')],x=a[a.indexOf(e.target)+1];x?x.focus():e.target.blur()}});
+main.addEventListener('change',e=>{const s=e.target.dataset,v=e.target.value.trim();
+  if(s.ren){if(v)write(s.ren,{name:v});else stale=true}
+  if(s.crate){if(Number(v)>0)write('drinks/'+s.crate,{crate:Number(v)});else stale=true}});
+main.addEventListener('submit',async e=>{e.preventDefault();if(!db)return;
+  const col=e.target.dataset.add;
+  if(col){const i=e.target.querySelector('input'),v=i.value;i.value='';await addItem(col,v);redraw();$(i.id)?.focus();return}
+  const last=nights()[0],id=uid(),n={name:$('nname').value.trim()||'Avond',date:$('ndate').value||today(),startedAt:Date.now(),status:'open',before:{},added:{},after:{}};
+  if($('ncopy')?.checked&&last)n.before=JSON.parse(JSON.stringify(last.after||{}));
+  document.activeElement?.blur();const b=e.target.querySelector('button');b.disabled=true;
+  try{await db.doc('nights/'+id).set(n);server[id]=server[id]||n;step='before';fid=null;render()}catch(x){fail(x);b.disabled=false}
+});
+addEventListener('online',()=>flush());
+
+const stop=t=>{dead=true;$('title').textContent='Geen toegang tot de tellingen';main.innerHTML=`<p>${t}</p>`;$('steps').hidden=true};
+async function start(st){
+  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:VIEWS.includes(st.view)?st.view:'tellen';
+  if(STEPS.some(x=>x[0]===st.step))step=st.step;fid=st.fid||null;openNight=st.openNight||null;
+  const slow=setTimeout(()=>say('De tellingen zijn nog niet bereikbaar. We blijven proberen.'),10000);
+  db=await window.claude?.use?.('db')??null;
+  if(!db){clearTimeout(slow);say('');return stop('Dit toestel laat niet toe om gegevens te bewaren. Zet privénavigatie uit en open de app opnieuw.')}
+  const sub=(col,fn)=>db.collection(col).onSnapshot(s=>{
+    if(s.metadata?.fromCache&&s.empty)return;
+    fn(s.docs.map(d=>({...d.data(),id:d.id})));loaded[col]=1;
+    if(['drinks','fridges','nights'].every(k=>loaded[k])){clearTimeout(slow);if($('msg').textContent.startsWith('De tellingen zijn nog'))say('');if(!start.done){start.done=1;render();(st.fields||[]).forEach(([i,v])=>{if($(i))$(i).value=v});flush()}else refresh()}
+  },()=>{clearTimeout(slow);stop('De verbinding met de tellingen is weggevallen. Herlaad de pagina om verder te gaan.')});
+  sub('drinks',l=>drinks=l.sort(byOrder));sub('fridges',l=>fridges=l.sort(byOrder));
+  sub('nights',l=>{server=Object.fromEntries(l.map(({id,...n})=>[id,n]))});
+}
+window.claude?.hot?.snapshot?.(()=>({view,step,fid,openNight,fields:[...main.querySelectorAll('#nname,#ndate,#newf,#newd')].map(e=>[e.id,e.value])}));
+window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d||{})):start(window.claude?.hot?.data||{});
+}
+</script>
+</body>
+</html>
